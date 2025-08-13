@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Шейный отдел — генератор формулировок v6.1</title>
+<style>
+:root{ --border:#e5e7eb; --bg:#fff; --bgm:#f9fafb; --text:#111827; --r:12px; }
+body{ font-family:"Trebuchet MS",Arial,sans-serif; color:var(--text); margin:12px; font-size:14px; line-height:1.45; }
+.controls{ display:flex; gap:8px; flex-wrap:wrap; margin:10px 0; }
+button{ padding:8px 12px; border:1px solid var(--border); border-radius:var(--r); background:#fff; cursor:pointer; }
+button:hover{ background:var(--bgm); }
+.table-wrap{ overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--border); border-radius:var(--r); }
+table{ border-collapse:collapse; min-width:980px; width:100%; }
+th,td{ border-bottom:1px solid var(--border); padding:8px; vertical-align:top; text-align:left; }
+th{ background:var(--bgm); }
+.checkcol{ display:flex; flex-direction:column; gap:6px; max-height:220px; overflow:auto; }
+.radiocol{ display:flex; flex-direction:column; gap:6px; max-height:220px; overflow:auto; }
+th.col1,td.col1{ width:160px; } th.col2,td.col2{ width:180px; } th.col5,td.col5{ width:220px; }
+.paragraphs{ border:1px dashed var(--border); border-radius:var(--r); padding:10px; margin-top:10px; background:#fff; }
+.para{ background:var(--bgm); border-radius:10px; padding:8px; margin:6px 0; }
+.muted{ color:#6b7280; font-size:13px; }
+.conclusion{ margin-top:12px; padding:10px; background:#fff; border:1px solid var(--border); border-radius:var(--r); }
+</style>
+<script>
+(function(){var s=document.createElement('script');s.src='https://js.jotform.com/JotFormCustomWidget.min.js';s.async=true;document.head.appendChild(s);})();
+</script>
+</head>
+<body>
+<h3>Шейный отдел — генератор формулировок v6.1</h3>
+<div class="muted">Горизонтальный скролл таблицы доступен на мобильных. Работает автономно и в Jotform.</div>
+<div class="controls"><button id="addRow" type="button">+ Добавить строку</button><button id="clearRows" type="button">Очистить</button></div>
+<div class="table-wrap"><table><thead><tr>
+<th class="col1">Сегменты</th><th class="col2">Вид</th><th>Зоны/секторы</th><th>Глубина, мм</th><th class="col5">Фиброзное кольцо</th><th>Миграция</th><th>Дополнительно</th><th>Действия</th>
+</tr></thead><tbody id="body"></tbody></table></div>
+<h4>Сформированные абзацы</h4><div id="paragraphs" class="paragraphs"></div>
+<h4>МП диски — заключение</h4><div id="conclusion" class="conclusion"></div>
+<script>
+const LEVELS=["C1-2","C2-3","C3-4","C4-5","C5-6","C6-7","C7-Th1","Th1-2"];
+const TYPES=["диффузное выстояние (выбухание)","широкая протрузия","фокальная протрузия","экструзия","фиброзированная грыжа"];
+const TYPES_PL={"диффузное выстояние (выбухание)":"диффузные выстояния (выбухания)","широкая протрузия":"широкие протрузии","фокальная протрузия":"фокальные протрузии","экструзия":"экструзии","фиброзированная грыжа":"фиброзированные грыжи"};
+const BASE_PL={"фораминальная":"фораминальные","субартикулярная":"субартикулярные","парамедианная":"парамедианные","медианная":"медианные","по широкой дуге":"по широкой дуге"};
+const ZONES=[["правая фораминальная","фораминальная","правая"],["правая субартикулярная","субартикулярная","правая"],["правая парамедианная","парамедианная","правая"],["медианная","медианная",null],["левая парамедианная","парамедианная","левая"],["левая субартикулярная","субартикулярная","левая"],["левая фораминальная","фораминальная","левая"],["по широкой дуге","по широкой дуге",null]];
+const RING=["без повреждения","частичное повреждение","разрыв","фиброзирование","вероятный разрыв"];
+const MIGRATION=["без миграции","минимальная каудальная","минимальная краниальная","краниальная педикулярная","краниальная субпедикулярная","каудальная супрапедикулярная","каудальная педикулярная","каудальная субпедикулярная","краниальная и каудальная"];
+const EXTRA=[["остеофиты прикрывают выстояние","остеофиты смежных позвонков, прикрывающие выстояние диска/дисков"],["умеренная деформ. позв. канала","умеренная деформация позвоночного канала"],["компрессия корешков нервов","компрессия корешков нервов"],["латерализация экструзии","признаки латерализации смещенной ткани диска"],["секвестрация","секвестрация грыжевой ткани"],["компрессия спинного мозга","компрессия спинного мозга"],["компрессия и отёк спинного мозга","компрессия и отёк спинного мозга"]];
+
+function el(t,a={},c=[]){const e=document.createElement(t);for(const[k,v]of Object.entries(a)){if(k==="class")e.className=v;else if(k==="text")e.textContent=v;else e.setAttribute(k,v);}c.forEach(x=>e.appendChild(x));return e;}
+function checkboxCol(name,opts){const w=el("div",{class:"checkcol"});opts.forEach((opt,i)=>{const label=Array.isArray(opt)?opt[0]:opt;const id=name+"_"+i+"_"+Math.random().toString(36).slice(2,6);const cb=el("input",{type:"checkbox",id,name,value:label});const lab=el("label",{"for":id},[document.createTextNode(label)]);w.appendChild(el("div",{},[cb,lab]));});return w;}
+function radioCol(name,opts){const w=el("div",{class:"radiocol"});opts.forEach((opt,i)=>{const val=Array.isArray(opt)?opt[0]:opt;const id=name+"_"+i+"_"+Math.random().toString(36).slice(2,6);const rb=el("input",{type:"radio",id,name,value:val});const lab=el("label",{"for":id},[document.createTextNode(val)]);w.appendChild(el("div",{},[rb,lab]));});return w;}
+function getCheckedValues(scope,sel){return [...scope.querySelectorAll(sel+":checked")].map(x=>x.value);}
+function getRadioValue(scope,name){const el=scope.querySelector(`input[type="radio"][name="${name}"]:checked`);return el?el.value:"";}
+function listJoin(a){if(a.length<=1)return a.join("");return a.slice(0,-1).join(", ")+" и "+a[a.length-1];}
+function parseZone(label){const z=ZONES.find(z=>z[0]===label);return z?{side:z[2],base:z[1]}:{side:null,base:label};}
+
+function zonesPhrase(zLabels,segCount){
+  if(!zLabels||!zLabels.length)return "";
+  const zs=zLabels.map(parseZone);
+  if(segCount===1&&zs.length===2){
+    const[z1,z2]=zs;const opp=(z1.side&&z2.side)&&((z1.side==="правая"&&z2.side==="левая")||(z1.side==="левая"&&z2.side==="правая"));
+    if(opp){ if(z1.base===z2.base){const basePl=BASE_PL[z1.base]||(z1.base+"е");return `правая и левая ${basePl}`;} else {return `${z1.side} ${z1.base} и ${z2.side} ${z2.base}`;} }
+  }
+  if(segCount===1){const items=zs.map(z=> z.side?`${z.side} ${z.base}`:z.base);return listJoin(items);}
+  const items=zs.map(z=>{ if(z.base==="по широкой дуге")return "по широкой дуге"; if(!z.side&&z.base==="медианная")return "медианные"; if(z.side){const sidePl=z.side==="правая"?"правые":"левые";const basePl=BASE_PL[z.base]||(z.base+"е");return `${sidePl} ${basePl}`;} return BASE_PL[z.base]||z.base; });
+  return listJoin(items);
+}
+
+function depthChunk(depth, cont){ if(!depth)return ""; const num=parseFloat((depth+"").replace(",", ".")); if(!isFinite(num))return ""; const phrase=(num<=1.5)?` глубиной не более ${depth} мм`:` глубиной до ${depth} мм`; return phrase+(cont?",":""); }
+
+function ringChunks(ring,segsCount,hasDepth){
+  if(!ring)return{inline:"",extraSent:[],afterDepth:""};
+  if(ring==="без повреждения")return{inline:" без признаков повреждения фиброзного кольца",extraSent:[],afterDepth:""};
+  if(ring==="частичное повреждение")return{inline:" с признаками частичного повреждения фиброзного кольца",extraSent:[],afterDepth:""};
+  if(ring==="разрыв")return{inline:" с признаками разрыва фиброзного кольца",extraSent:[],afterDepth:""};
+  if(ring==="вероятный разрыв"){const noun=segsCount>1?"дисков":"диска";return{inline:`, вероятен разрыв фиброзного кольца ${noun}`,extraSent:[],afterDepth:""};}
+  if(ring==="фиброзирование"){const noun=segsCount>1?"дисков":"диска"; if(hasDepth){return{inline:"",extraSent:[],afterDepth:` МР-сигнал ${noun} низкий`};} else {return{inline:"",extraSent:[`МР-сигнал ${noun} низкий.`],afterDepth:""};}}
+  return{inline:"",extraSent:[],afterDepth:""};
+}
+
+function migrationLead(mig){
+  if(!mig||mig==="без миграции")return null;
+  if(mig==="минимальная каудальная"||mig==="минимальная краниальная")return `Отмечается ${mig} миграция ткани диска`;
+  if(mig==="краниальная и каудальная")return "Отмечаются краниальная и каудальная миграции ткани диска";
+  const map={"краниальная педикулярная":"до педикулярного уровня","краниальная субпедикулярная":"до субпедикулярного уровня","каудальная супрапедикулярная":"до супрапедикулярного уровня","каудальная педикулярная":"до педикулярного уровня","каудальная субпедикулярная":"до субпедикулярного уровня"};
+  const dir=mig.split(" ")[0]; const to=map[mig]||""; return `Отмечается ${dir} миграция ткани диска${to?(" "+to):""}`;
+}
+function lowerFirst(s){return s? s.charAt(0).toLowerCase()+s.slice(1):s;}
+function extrasForComma(extras,segsCount){
+  if(!extras||!extras.length)return[];
+  const full=extras.map(s=>(EXTRA.find(p=>p[0]===s)||[null,s])[1]);
+  return full.map(f=>{ if(f.startsWith("остеофиты")){const noun=segsCount>1?"выстояния дисков":"выстояние диска"; f=f.replace("выстояние диска/дисков",noun);} return lowerFirst(f); });
+}
+
+function buildFirstSentence(r){
+  const segPlural=r.levels.length>1; const anyPlural=segPlural||r.zones.length>1;
+  const segWord=segPlural?"сегментах":"сегменте"; const verb=anyPlural?"определяются":"определяется"; const typeWord=anyPlural?(TYPES_PL[r.type]||r.type):r.type;
+  const zonesTxt=zonesPhrase(r.zones,r.levels.length);
+  const willCont=!!r.ring||(r.migration&&r.migration!=="без миграции");
+  const depthTxt=depthChunk(r.depth,willCont);
+  const rc=ringChunks(r.ring,r.levels.length,!!r.depth);
+  let afterDepth=rc.afterDepth?rc.afterDepth:"";
+  let first=`В ${segWord} ${listJoin(r.levels)} ${verb}${zonesTxt?(" "+zonesTxt):""} ${typeWord}${depthTxt}${afterDepth}${rc.inline}.`;
+  first=first.replace(/,\s*,/g,", ").replace(/\s+/g," ").replace(/ \./g,".").trim();
+  return{ text:first, extra:rc.extraSent };
+}
+
+function secondSentence(r){
+  const extrasList=extrasForComma(r.extra,r.levels.length);
+  if(r.migration&&r.migration!=="без миграции"){ const lead=migrationLead(r.migration); return lead+(extrasList.length? ", "+extrasList.join(", "):"")+"."; }
+  if(extrasList.length){ const plural=extrasList.length>1; return (plural?"Отмечаются ":"Отмечается ")+extrasList.join(", ")+"."; }
+  return null;
+}
+
+// Conclusion
+function buildConclusion(rows){
+  const allSegs=new Set(); let exSegs=[]; let protSegs=[]; let maxProtDepth=-1; let maxProtSegs=[];
+  let migKinds=new Set(); let compressCord=false,compressRoots=false,sequester=false;
+  rows.forEach(r=>{
+    r.levels.forEach(s=>allSegs.add(s));
+    const d=parseFloat((r.depth||"0").replace(",", "."))||0;
+    if(r.type==="экструзия"){ exSegs.push(...r.levels); }
+    else if(r.type && r.type.includes("протрузия")){ protSegs.push(...r.levels); if(d>maxProtDepth){maxProtDepth=d; maxProtSegs=[...r.levels];} else if(d==maxProtDepth && d>0){ maxProtSegs=[...new Set(maxProtSegs.concat(r.levels))]; } }
+    if(r.migration && r.migration!=="без миграции"){
+      if(r.migration.includes("краниальная") && r.migration.includes("каудальная")) migKinds.add("краниальная и каудальная");
+      else if(r.migration.includes("краниальная")) migKinds.add("краниальная");
+      else if(r.migration.includes("каудальная")) migKinds.add("каудальная");
+    }
+    if(r.extra && r.extra.length){
+      const full=r.extra.map(s=>(EXTRA.find(p=>p[0]===s)||[null,s])[1]);
+      if(full.find(x=>x.includes("спинного мозга"))) compressCord=true;
+      if(full.find(x=>x.includes("корешков нервов"))) compressRoots=true;
+      if(full.find(x=>x.includes("секвестрация"))) sequester=true;
+    }
+  });
+  const segCount=allSegs.size;
+  const intro=segCount<=2?"Признаки дисковой дегенерации":"Признаки распространенной дисковой дегенерации";
+  let parts=[intro];
+  const exu=[...new Set(exSegs)], prot=[...new Set(protSegs)];
+  if(exu.length && !prot.length){
+    parts.push(exu.length===1?`с формированием экструзии в сегменте ${exu[0]}`:`с формированием экструзий в сегментах ${listJoin(exu)}`);
+  } else if(!exu.length && prot.length){
+    if(maxProtDepth>0 && maxProtSegs.length){ const segW=maxProtSegs.length>1?"в сегментах":"в сегменте"; parts.push(`с формированием протрузий дисков, более выраженной ${segW} ${listJoin([...new Set(maxProtSegs)])}`); }
+    else parts.push("с формированием протрузий дисков");
+  } else if(exu.length && prot.length){
+    parts.push(`с формированием экструзии в сегменте ${exu[0]}, а также экструзий`);
+  }
+  if(migKinds.size){ const mig= migKinds.has("краниальная и каудальная")?"краниальной и каудальной": (migKinds.has("краниальная") && migKinds.has("каудальная")?"краниальной и каудальной": (migKinds.has("краниальная")?"краниальной":"каудальной")); parts.push(`с ${mig} миграцией`); }
+  if(compressCord) parts.push("с компрессией спинного мозга");
+  if(compressRoots) parts.push("с компрессией корешков нервов");
+  if(sequester) parts.push("с секвестрацией грыжевой ткани");
+  return parts.join(" ")+".";
+}
+
+function getRows(){ return [...document.querySelectorAll("#body tr")].map(tr=>({levels:getCheckedValues(tr,'input[type="checkbox"][name="levels"]'),type:getRadioValue(tr,'type'),zones:getCheckedValues(tr,'input[type="checkbox"][name="zones"]'),depth:tr.querySelector('input[type="number"]').value,ring:getRadioValue(tr,'ring'),migration:getRadioValue(tr,'migration'),extra:getCheckedValues(tr,'input[type="checkbox"][name="extra"]')})); }
+
+function rebuild(){
+  const rows=getRows();
+  const paragraphs=rows.map(r=>{ const first=buildFirstSentence(r); const second=secondSentence(r); const sentences=[first.text]; if(second)sentences.push(second); if(first.extra&&first.extra.length) sentences.push(...first.extra); return {text:sentences.join(" "), html:`<div class="para">${sentences.map(s=>`<span>${s}</span>`).join(" ")}</div>`}; });
+  const wrap=document.getElementById("paragraphs"); wrap.innerHTML=""; paragraphs.forEach(p=>wrap.insertAdjacentHTML("beforeend", p.html));
+  const conclusion=buildConclusion(rows); document.getElementById("conclusion").textContent=conclusion||"—";
+  const value={rows, paragraphs, text: paragraphs.map(p=>p.text).join("\n\n"), conclusion};
+  if(window.JFCustomWidget && typeof JFCustomWidget.sendData==="function"){ try{JFCustomWidget.sendData({value: JSON.stringify(value)});}catch(e){} }
+}
+
+function makeRow(preset){
+  const tr=document.createElement("tr");
+  const c1=el("td",{class:"col1"},[checkboxCol("levels",LEVELS)]);
+  const c2=el("td",{class:"col2"},[radioCol("type",TYPES)]);
+  const c3=el("td",{},[checkboxCol("zones",ZONES.map(z=>z[0]))]);
+  const depth=el("input",{type:"number",step:"0.5",min:"0",placeholder:"мм"});
+  const c4=el("td",{},[depth]);
+  const c5=el("td",{class:"col5"},[radioCol("ring",RING)]);
+  const c6=el("td",{},[radioCol("migration",MIGRATION)]);
+  const c7=el("td",{},[checkboxCol("extra",EXTRA.map(p=>p[0]))]);
+  const del=el("button",{type:"button",text:"Удалить"}); del.onclick=()=>{tr.remove();rebuild();};
+  const c8=el("td",{},[del]);
+  [c1,c2,c3,c4,c5,c6,c7,c8].forEach(td=>tr.appendChild(td));
+
+  if(preset){
+    [...tr.querySelectorAll('input[type="checkbox"][name="levels"]')].forEach(cb=>{ if((preset.levels||[]).includes(cb.value)) cb.checked=true; });
+    if(preset.type){ const rb=tr.querySelector(`input[type="radio"][name="type"][value="${preset.type}"]`); if(rb) rb.checked=true; }
+    [...tr.querySelectorAll('input[type="checkbox"][name="zones"]')].forEach(cb=>{ if((preset.zones||[]).includes(cb.value)) cb.checked=true; });
+    if(preset.depth) depth.value=preset.depth;
+    if(preset.ring){ const rb2=tr.querySelector(`input[type="radio"][name="ring"][value="${preset.ring}"]`); if(rb2) rb2.checked=true; }
+    if(preset.migration){ const rb3=tr.querySelector(`input[type="radio"][name="migration"][value="${preset.migration}"]`); if(rb3) rb3.checked=true; }
+    [...tr.querySelectorAll('input[type="checkbox"][name="extra"]')].forEach(cb=>{ if((preset.extra||[]).includes(cb.value)) cb.checked=true; });
+  }
+
+  tr.querySelectorAll("input").forEach(i=> i.addEventListener("change", rebuild));
+  return tr;
+}
+
+function init(){
+  const tbody=document.getElementById("body");
+  tbody.appendChild(makeRow());
+  rebuild();
+  if(window.JFCustomWidget){
+    try{
+      JFCustomWidget.subscribe("ready", function(formId, app){
+        try{
+          const prev=(app && app.value)? JSON.parse(app.value): null;
+          if(prev && Array.isArray(prev.rows) && prev.rows.length){
+            tbody.innerHTML="";
+            prev.rows.forEach(r=> tbody.appendChild(makeRow(r)));
+            rebuild();
+            document.getElementById("conclusion").textContent = prev.conclusion || "";
+          }
+        }catch(e){}
+        JFCustomWidget.subscribe("submit", function(){
+          const rows=getRows();
+          const paragraphs=rows.map(r=>{ const first=buildFirstSentence(r); const second=secondSentence(r); const sentences=[first.text]; if(second)sentences.push(second); if(first.extra&&first.extra.length) sentences.push(...first.extra); return {text: sentences.join(" ")}; });
+          const value={rows, paragraphs, text: paragraphs.map(p=>p.text).join("\n\n"), conclusion: buildConclusion(rows)};
+          JFCustomWidget.sendSubmit({valid:true, value: JSON.stringify(value)});
+        });
+      });
+    }catch(e){}
+  }
+}
+
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body></html>
